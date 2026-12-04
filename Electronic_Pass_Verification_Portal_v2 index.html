@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Electronic Pass Verification</title>
+    <style>
+        /* =====================================================================
+           MODERN SELF-CONTAINED CSS (NO EXTERNAL CDN DEPENDENCIES FOR PREVIEW)
+           ===================================================================== */
+        :root {
+            --bg-page: #f1f5f9;
+            --bg-dark: #0f172a;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #0d6efd;
+            --primary-hover: #0b5ed7;
+            --emerald-bg: rgba(16, 185, 129, 0.14);
+            --emerald-border: rgba(16, 185, 129, 0.35);
+            --emerald-text: #10b981;
+            --border-light: #e2e8f0;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* =====================================================================
+           1. PUBLIC VERIFICATION VIEW (MATCHING REFERENCE SCREENSHOT)
+           ===================================================================== */
+        .public-wrapper {
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            background-color: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        @media (min-width: 640px) {
+            body { padding: 24px 16px; }
+            .public-wrapper {
+                min-height: auto;
+                background-color: transparent;
+            }
+        }
+
+        .top-banner {
+            padding: 32px 24px 24px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        @media (min-width: 640px) {
+            .top-banner { color: var(--text-main); padding-top: 8px; }
+        }
+
+        .verified-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            background: var(--emerald-bg);
+            border: 1px solid var(--emerald-border);
+            color: #34d399;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            margin-bottom: 10px;
+        }
+
+        @media (min-width: 640px) {
+            .verified-pill {
+                background: #ecfdf5;
+                border-color: #a7f3d0;
+                color: #047857;
+            }
+        }
+
+        .banner-title {
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .banner-serial {
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        @media (min-width: 640px) {
+            .banner-serial { color: var(--text-muted); }
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            width: 100%;
+            border-radius: 28px 28px 0 0;
+            padding: 14px 24px 32px;
+            box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.25);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        @media (min-width: 640px) {
+            .result-card {
+                border-radius: 24px;
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
+                border: 1px solid var(--border-light);
+                flex: initial;
+            }
+        }
+
+        .sheet-handle {
+            width: 44px;
+            height: 5px;
+            background: #cbd5e1;
+            border-radius: 9999px;
+            margin: 0 auto 20px;
+        }
+
+        .result-heading {
+            font-size: 22px;
+            font-weight: 700;
+            color: #020617;
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+            user-select: none;
+            cursor: default;
+        }
+
+        .details-list {
+            font-size: 15.5px;
+            line-height: 1.72;
+            color: #0f172a;
+            margin-bottom: 28px;
+            word-break: break-word;
+            user-select: text;
+        }
+
+        .detail-row {
+            margin-bottom: 2px;
+        }
+
+        .btn-copy-main {
+            width: 100%;
+            padding: 14px 24px;
+            border-radius: 9999px;
+            border: none;
+            background-color: var(--primary);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(13, 110, 253, 0.28);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-copy-main:hover { background-color: var(--primary-hover); }
+        .btn-copy-main:active { transform: scale(0.98); }
+
+        /* =====================================================================
+           2. MODALS (PIN LOCK & SAVED QR VIEWER)
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 360px;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+        }
+
+        .icon-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 13px;
+            background: #f8fafc;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .input-field:focus {
+            border-color: #2563eb;
+            background: #ffffff;
+        }
+
+        .pin-input {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.15s, transform 0.1s, background-color 0.15s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: #2563eb; color: #ffffff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-dark { background: #0f172a; color: #ffffff; }
+        .btn-dark:hover { background: #1e293b; }
+        .btn-secondary { background: #f1f5f9; color: #334155; }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-outline { background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-soft-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .btn-danger-outline { background: #ffffff; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-danger-solid { background: #dc2626; color: #ffffff; border: 1px solid #dc2626; }
+
+        /* =====================================================================
+           3. OWNER ADMIN PANEL
+           ===================================================================== */
+        .admin-wrapper {
+            width: 100%;
+            max-width: 500px;
+            min-height: 100vh;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media (min-width: 640px) {
+            .admin-wrapper {
+                min-height: auto;
+                border-radius: 24px;
+                box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+                border: 1px solid var(--border-light);
+            }
+        }
+
+        .admin-header {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34d399;
+            display: inline-block;
+        }
+
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background: #f1f5f9;
+            padding: 6px;
+            border-bottom: 1px solid #e2e8f0;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            padding: 10px 8px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .tab-btn.active {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .badge-count {
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 9999px;
+        }
+
+        .admin-body {
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 82vh;
+            flex: 1;
+        }
+
+        .field-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+        }
+
+        .field-key {
+            width: 37%;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+        }
+
+        .field-val {
+            flex: 1;
+            padding: 8px 10px;
+            font-size: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+        }
+
+        .btn-remove-row {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 4px 6px;
+        }
+        .btn-remove-row:hover { color: #ef4444; }
+
+        .btn-add-dashed {
+            width: 100%;
+            padding: 10px;
+            border-radius: 12px;
+            border: 2px dashed #cbd5e1;
+            background: transparent;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 6px 0 14px;
+        }
+        .btn-add-dashed:hover {
+            border-color: #2563eb;
+            color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .qr-output-box {
+            margin-top: 18px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .qr-canvas-frame {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin: 12px 0;
+        }
+
+        .url-preview-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px 10px;
+            text-align: left;
+            margin-bottom: 14px;
+        }
+
+        .url-preview-text {
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 11px;
+            color: #475569;
+            word-break: break-all;
+            max-height: 36px;
+            overflow: hidden;
+        }
+
+        .saved-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+
+        .settings-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 9999px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            border: 1px solid #334155;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- ===================================================================== -->
+    <!-- 1. PUBLIC VERIFICATION VIEW (SHOWN WHEN SCANNED OR OPENED NORMALLY)    -->
+    <!-- ===================================================================== -->
+    <main id="publicView" class="public-wrapper">
+        <div class="top-banner">
+            <div class="verified-pill">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span>VERIFIED ELECTRONIC PASS</span>
+            </div>
+            <div class="banner-title">Electronic Pass Verification</div>
+            <div id="passSerialBadge" class="banner-serial">EP10031491414093433</div>
+        </div>
+
+        <div class="result-card animate-slide-up">
+            <div>
+                <div class="sheet-handle"></div>
+                <!-- Secret 10-tap / 10-click trigger for Owner Admin -->
+                <h2 id="recognitionHeading" class="result-heading">Recognition Result</h2>
+
+                <div id="publicDetailsList" class="details-list">
+                    <!-- Details rendered dynamically -->
+                </div>
+            </div>
+
+            <button id="publicCopyBtn" type="button" class="btn-copy-main" onclick="copyPublicDetails()">
+                <span id="publicCopyText">Copy</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 2. OWNER PIN LOCK MODAL                                               -->
+    <!-- ===================================================================== -->
+    <div id="pinModal" class="modal-backdrop hidden">
+        <div class="modal-box animate-slide-up">
+            <div class="icon-circle">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+            </div>
+            <h3 style="text-align:center; font-size:18px; font-weight:700; margin-bottom:4px;">Owner Access Only</h3>
+            <p style="text-align:center; font-size:12px; color:#64748b; margin-bottom:16px;">
+                QR කේත නිර්මාණය කිරීමට PIN අංකය ඇතුළත් කරන්න (Default: 1814)
+            </p>
+            <form onsubmit="verifyOwnerPin(event)">
+                <input type="password" id="pinInput" class="input-field pin-input" inputmode="numeric" maxlength="12" placeholder="••••" required>
+                <p id="pinErrorMsg" class="hidden" style="color:#dc2626; font-size:12px; text-align:center; margin-top:8px; font-weight:600;">
+                    වැරදි PIN අංකයකි! නැවත උත්සාහ කරන්න.
+                </p>
+                <div class="grid-2" style="margin-top:16px;">
+                    <button type="button" class="btn btn-secondary" onclick="closePinModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Unlock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. OWNER-ONLY QR GENERATOR & SAVED RECORDS PANEL                      -->
+    <!-- ===================================================================== -->
+    <section id="adminPanel" class="admin-wrapper hidden">
+        <div class="admin-header">
+            <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="status-dot"></span>
+                    <span style="font-size:15px; font-weight:700;">Owner QR Manager</span>
+                </div>
+                <div style="font-size:11px; color:#94a3b8; margin-top:2px;">QR කේත නිර්මාණය සහ සුරැකීම</div>
+            </div>
+            <button type="button" class="btn" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155;" onclick="lockAndExitAdmin()">
+                🔒 Lock & Exit
+            </button>
+        </div>
+
+        <div class="tab-bar">
+            <button id="tabBtnCreate" type="button" class="tab-btn active" onclick="switchAdminTab('create')">+ Create QR</button>
+            <button id="tabBtnSaved" type="button" class="tab-btn" onclick="switchAdminTab('saved')">
+                <span>Saved</span>
+                <span id="savedCountBadge" class="badge-count">0</span>
+            </button>
+            <button id="tabBtnSettings" type="button" class="tab-btn" onclick="switchAdminTab('settings')">Settings</button>
+        </div>
+
+        <div class="admin-body">
+            <!-- TAB 1: CREATE QR -->
+            <div id="adminTabCreate">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:13.5px; font-weight:700;">පුද්ගලයාගේ තොරතුරු</div>
+                        <div style="font-size:11px; color:#64748b;">Save & Generate එබූ විට QR සෑදී සේව් වේ.</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="resetFormToBlank()">New / Clear</button>
+                </div>
+
+                <div id="adminFieldsContainer"></div>
+
+                <button type="button" class="btn-add-dashed" onclick="addAdminFieldRow('', '')">
+                    + Add Custom Field (අමතර ක්ෂේත්‍රයක්)
+                </button>
+
+                <button type="button" class="btn btn-primary" style="width:100%; padding:13px; font-size:14px;" onclick="createPassQR()">
+                    Save & Generate QR Code
+                </button>
+
+                <!-- Generated QR Preview & Actions -->
+                <div id="adminQrOutputCard" class="qr-output-box hidden animate-slide-up">
+                    <div style="display:inline-block; background:#d1fae5; color:#065f46; font-size:11px; font-weight:700; padding:4px 12px; border-radius:9999px;">
+                        ✓ Saved & QR Code Ready
+                    </div>
+
+                    <div>
+                        <div class="qr-canvas-frame">
+                            <canvas id="adminQrCanvas" width="220" height="220"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="url-preview-box">
+                        <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase; margin-bottom:2px;">Scan URL:</div>
+                        <div id="generatedLinkText" class="url-preview-text"></div>
+                    </div>
+
+                    <div class="grid-3">
+                        <button type="button" class="btn btn-dark" onclick="downloadPassQR()">Download PNG</button>
+                        <button type="button" class="btn btn-outline" onclick="copyGeneratedLink()">Copy Link</button>
+                        <button type="button" class="btn btn-soft-blue" onclick="previewPublicPage()">Preview Page</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SAVED RECORDS -->
+            <div id="adminTabSaved" class="hidden">
+                <div style="margin-bottom:12px;">
+                    <input type="text" id="historySearchInput" class="input-field" oninput="renderHistoryList()" placeholder="Search Nama, ePass, Pasport...">
+                </div>
+
+                <div id="historyList"></div>
+
+                <div id="emptyHistoryState" style="text-align:center; padding:32px 16px; background:#f8fafc; border-radius:16px; border:1px dashed #cbd5e1;">
+                    <div style="font-size:13.5px; font-weight:700; color:#334155;">තවම QR කේත කිසිවක් සේව් කර නැත</div>
+                    <div style="font-size:11.5px; color:#64748b; margin:6px 0 14px;">"+ Create QR" වෙත ගොස් පළමු QR කේතය සාදන්න.</div>
+                    <button type="button" class="btn btn-primary" onclick="switchAdminTab('create')">+ Create First QR</button>
+                </div>
+
+                <div class="grid-2" style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
+                    <button type="button" class="btn btn-secondary" onclick="exportBackupJSON()">Export Backup</button>
+                    <label class="btn btn-secondary" style="cursor:pointer;">
+                        <span>Import Backup</span>
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- TAB 3: SETTINGS -->
+            <div id="adminTabSettings" class="hidden">
+                <div class="settings-card">
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">
+                        Website Base URL (ඔබේ වෙබ් අඩවියේ ලිපිනය)
+                    </label>
+                    <input type="url" id="baseUrlInput" class="input-field" style="font-family:monospace; font-size:12px;" placeholder="https://your-website.com/">
+                    <p style="font-size:11px; color:#64748b; margin-top:6px; line-height:1.5;">
+                        මෙම HTML ගොනුව Online (Netlify / GitHub Pages) Host කළ පසු මෙම ලිපිනය ස්වයංක්‍රීයව යාවත්කාලීන වේ.
+                    </p>
+                </div>
+
+                <div class="settings-card">
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">
+                        Change Owner PIN (රහස් අංකය වෙනස් කරන්න)
+                    </label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="password" id="newPinInput" class="input-field" inputmode="numeric" maxlength="12" placeholder="New PIN (4-12 digits)">
+                        <button type="button" class="btn btn-dark" onclick="updateOwnerPin()">Save PIN</button>
+                    </div>
+                </div>
+
+                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:16px; padding:14px; font-size:11.5px; color:#1e3a8a; line-height:1.6;">
+                    <strong>📌 උපදෙස්:</strong><br>
+                    • Admin Panel විවෘත කිරීමට <strong>"Recognition Result"</strong> මත 10 වතාවක් Tap කරන්න.<br>
+                    • සාදන සෑම QR කේතයකම එම පුද්ගලයාගේ තොරතුරු QR ලින්ක් එක තුළම සුරැකෙන බැවින්, ස්කෑන් කරන ඕනෑම අයෙකුට අදාළ තොරතුරු පමණක් පෙන්වයි.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. SAVED QR VIEWER MODAL                                              -->
+    <!-- ===================================================================== -->
+    <div id="savedQrModal" class="modal-backdrop hidden">
+        <div class="modal-box animate-slide-up" style="text-align:center;">
+            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:10px; margin-bottom:8px;">
+                <div style="text-align:left; overflow:hidden; padding-right:8px;">
+                    <div id="modalPersonName" style="font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Name</div>
+                    <div id="modalPassNo" style="font-size:11px; font-family:monospace; color:#64748b;">EP100...</div>
+                </div>
+                <button type="button" class="btn btn-secondary" style="padding:6px 10px; border-radius:9999px;" onclick="closeSavedQrModal()">✕</button>
+            </div>
+
+            <div class="qr-canvas-frame">
+                <canvas id="modalQrCanvas" width="210" height="210"></canvas>
+            </div>
+
+            <div class="grid-2" style="margin-top:8px;">
+                <button type="button" class="btn btn-dark" onclick="downloadModalQR()">Download PNG</button>
+                <button type="button" class="btn btn-primary" onclick="previewModalRecord()">Preview Result</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast -->
+    <div id="toastBox" class="toast">Notification</div>
+
+    <script>
+        // =====================================================================
+        // SAFE STORAGE WRAPPER (PREVENTS SANDBOX IFRAME SECURITY ERRORS)
+        // =====================================================================
+        const memoryStorage = {};
+        function safeGetItem(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch (e) {
+                return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+            }
+        }
+        function safeSetItem(key, value) {
+            try {
+                window.localStorage.setItem(key, value);
+            } catch (e) {
+                memoryStorage[key] = String(value);
+            }
+        }
+
+        // =====================================================================
+        // EMBEDDED PURE-JS QR CODE GENERATOR (ZERO EXTERNAL DEPENDENCIES)
+        // Standard ISO/IEC 18004 Byte-Mode QR Encoder (Versions 1 to 14, ECC L)
+        // =====================================================================
+        const PureQR = (function () {
+            const EXP = new Array(256);
+            const LOG = new Array(256);
+            for (let i = 0; i < 8; i++) EXP[i] = 1 << i;
+            for (let i = 8; i < 256; i++) EXP[i] = EXP[i - 4] ^ EXP[i - 5] ^ EXP[i - 6] ^ EXP[i - 8];
+            for (let i = 0; i < 255; i++) LOG[EXP[i]] = i;
+
+            function gfMul(x, y) {
+                if (x === 0 || y === 0) return 0;
+                return EXP[(LOG[x] + LOG[y]) % 255];
+            }
+
+            function rsGeneratorPoly(nsym) {
+                let g = [1];
+                for (let i = 0; i < nsym; i++) {
+                    const next = new Array(g.length + 1).fill(0);
+                    const factor = EXP[i];
+                    for (let j = 0; j < g.length; j++) {
+                        next[j] ^= g[j];
+                        next[j + 1] ^= gfMul(g[j], factor);
+                    }
+                    g = next;
+                }
+                return g;
+            }
+
+            function rsComputeRemainder(data, nsym) {
+                const gen = rsGeneratorPoly(nsym);
+                const res = new Array(nsym).fill(0);
+                for (let i = 0; i < data.length; i++) {
+                    const factor = data[i] ^ res[0];
+                    res.shift();
+                    res.push(0);
+                    for (let j = 0; j < nsym; j++) {
+                        res[j] ^= gfMul(gen[j + 1], factor);
+                    }
+                }
+                return res;
+            }
+
+            // Version specs for ECC Level L: [version, totalCodewords, ecPerBlock, blocksGroup1, dataPerBlock1, blocksGroup2, dataPerBlock2, alignCoords]
+            const VERSION_SPECS = [
+                null,
+                [1,  26,  7, 1, 19, 0, 0, []],
+                [2,  44, 10, 1, 34, 0, 0, [6, 18]],
+                [3,  70, 15, 1, 55, 0, 0, [6, 22]],
+                [4, 100, 20, 1, 80, 0, 0, [6, 26]],
+                [5, 134, 26, 1, 108, 0, 0, [6, 30]],
+                [6, 172, 18, 2, 68, 0, 0, [6, 34]],
+                [7, 196, 20, 2, 78, 0, 0, [6, 22, 38]],
+                [8, 242, 24, 2, 97, 0, 0, [6, 24, 42]],
+                [9, 292, 30, 2, 116, 0, 0, [6, 26, 46]],
+                [10, 346, 18, 2, 68, 2, 69, [6, 28, 50]],
+                [11, 404, 20, 4, 81, 0, 0, [6, 30, 54]],
+                [12, 466, 24, 2, 92, 2, 93, [6, 32, 58]],
+                [13, 532, 26, 4, 107, 0, 0, [6, 34, 62]],
+                [14, 581, 30, 3, 115, 1, 116, [6, 26, 46, 66]],
+                [15, 655, 22, 5, 87, 1, 88, [6, 26, 48, 70]],
+                [16, 733, 24, 5, 98, 1, 99, [6, 26, 50, 74]],
+                [17, 815, 28, 1, 107, 5, 108, [6, 30, 54, 78]],
+                [18, 901, 30, 5, 120, 1, 121, [6, 30, 56, 82]],
+                [19, 991, 28, 3, 113, 4, 114, [6, 30, 58, 86]],
+                [20, 1085, 28, 3, 107, 5, 108, [6, 34, 62, 90]]
+            ];
+
+            function encodeText(text) {
+                const utf8 = new TextEncoder().encode(text);
+                let spec = null;
+                for (let v = 1; v < VERSION_SPECS.length; v++) {
+                    const s = VERSION_SPECS[v];
+                    const dataCap = s[3] * s[4] + s[5] * s[6];
+                    const headerBytes = v <= 9 ? 2 : 3;
+                    if (utf8.length + headerBytes <= dataCap) {
+                        spec = s;
+                        break;
+                    }
+                }
+                if (!spec) spec = VERSION_SPECS[VERSION_SPECS.length - 1];
+
+                const ver = spec[0];
+                const ecPerBlock = spec[2];
+                const g1Blocks = spec[3], g1Data = spec[4];
+                const g2Blocks = spec[5], g2Data = spec[6];
+                const totalDataCap = g1Blocks * g1Data + g2Blocks * g2Data;
+
+                // Build bit stream (Mode 0100 = Byte)
+                const bits = [];
+                function pushBits(val, len) {
+                    for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+                }
+
+                pushBits(0b0100, 4);
+                const countBits = ver <= 9 ? 8 : 16;
+                const maxLen = Math.min(utf8.length, totalDataCap - (ver <= 9 ? 2 : 3));
+                pushBits(maxLen, countBits);
+                for (let i = 0; i < maxLen; i++) pushBits(utf8[i], 8);
+
+                // Terminator & byte padding
+                const termLen = Math.min(4, totalDataCap * 8 - bits.length);
+                pushBits(0, termLen);
+                while (bits.length % 8 !== 0) bits.push(0);
+
+                const dataCodewords = [];
+                for (let i = 0; i < bits.length; i += 8) {
+                    let b = 0;
+                    for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+                    dataCodewords.push(b);
+                }
+
+                const padBytes = [0xEC, 0x11];
+                let padIdx = 0;
+                while (dataCodewords.length < totalDataCap) {
+                    dataCodewords.push(padBytes[padIdx % 2]);
+                    padIdx++;
+                }
+
+                // Split into blocks and compute Reed-Solomon EC
+                const dataBlocks = [];
+                const ecBlocks = [];
+                let offset = 0;
+                for (let b = 0; b < g1Blocks; b++) {
+                    const slice = dataCodewords.slice(offset, offset + g1Data);
+                    offset += g1Data;
+                    dataBlocks.push(slice);
+                    ecBlocks.push(rsComputeRemainder(slice, ecPerBlock));
+                }
+                for (let b = 0; b < g2Blocks; b++) {
+                    const slice = dataCodewords.slice(offset, offset + g2Data);
+                    offset += g2Data;
+                    dataBlocks.push(slice);
+                    ecBlocks.push(rsComputeRemainder(slice, ecPerBlock));
+                }
+
+                // Interleave codewords
+                const finalCodewords = [];
+                const maxDataLen = Math.max(g1Data, g2Data);
+                for (let i = 0; i < maxDataLen; i++) {
+                    for (let b = 0; b < dataBlocks.length; b++) {
+                        if (i < dataBlocks[b].length) finalCodewords.push(dataBlocks[b][i]);
+                    }
+                }
+                for (let i = 0; i < ecPerBlock; i++) {
+                    for (let b = 0; b < ecBlocks.length; b++) {
+                        finalCodewords.push(ecBlocks[b][i]);
+                    }
+                }
+
+                // Initialize matrix
+                const size = ver * 4 + 17;
+                const modules = Array.from({ length: size }, () => new Array(size).fill(null));
+                const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+
+                function setFunc(r, c, val) {
+                    if (r >= 0 && r < size && c >= 0 && c < size) {
+                        modules[r][c] = val ? 1 : 0;
+                        isFunc[r][c] = true;
+                    }
+                }
+
+                // Finder patterns + separators
+                function drawFinder(r, c) {
+                    for (let dr = -1; dr <= 7; dr++) {
+                        for (let dc = -1; dc <= 7; dc++) {
+                            const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                            const inBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                            const inCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                            setFunc(r + dr, c + dc, inOuter && (inBorder || inCenter));
+                        }
+                    }
+                }
+                drawFinder(0, 0);
+                drawFinder(0, size - 7);
+                drawFinder(size - 7, 0);
+
+                // Alignment patterns
+                const align = spec[7];
+                for (let i = 0; i < align.length; i++) {
+                    for (let j = 0; j < align.length; j++) {
+                        const ar = align[i], ac = align[j];
+                        if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
+                        for (let dr = -2; dr <= 2; dr++) {
+                            for (let dc = -2; dc <= 2; dc++) {
+                                const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                                setFunc(ar + dr, ac + dc, dark);
+                            }
+                        }
+                    }
+                }
+
+                // Timing patterns
+                for (let i = 8; i < size - 8; i++) {
+                    setFunc(6, i, i % 2 === 0);
+                    setFunc(i, 6, i % 2 === 0);
+                }
+
+                // Dark module & reserve format/version areas
+                setFunc(size - 8, 8, true);
+                for (let i = 0; i < 9; i++) {
+                    if (!isFunc[8][i]) setFunc(8, i, false);
+                    if (!isFunc[i][8]) setFunc(i, 8, false);
+                }
+                for (let i = 0; i < 8; i++) {
+                    setFunc(8, size - 1 - i, false);
+                    setFunc(size - 1 - i, 8, false);
+                }
+                if (ver >= 7) {
+                    for (let i = 0; i < 6; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            setFunc(size - 11 + j, i, false);
+                            setFunc(i, size - 11 + j, false);
+                        }
+                    }
+                }
+
+                // Place data bits in zigzag
+                const allBits = [];
+                for (const cw of finalCodewords) {
+                    for (let b = 7; b >= 0; b--) allBits.push((cw >>> b) & 1);
+                }
+
+                let bitIdx = 0;
+                let upward = true;
+                for (let right = size - 1; right >= 1; right -= 2) {
+                    if (right === 6) right = 5;
+                    for (let vert = 0; vert < size; vert++) {
+                        const r = upward ? size - 1 - vert : vert;
+                        for (let dx = 0; dx < 2; dx++) {
+                            const c = right - dx;
+                            if (!isFunc[r][c]) {
+                                const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+                                // Apply Mask Pattern 0: (r + c) % 2 === 0
+                                const masked = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+                                modules[r][c] = masked;
+                            }
+                        }
+                    }
+                    upward = !upward;
+                }
+
+                // Format info for ECC Level L (01) + Mask 0 (000) -> 0x77C4
+                const fmt = 0x77C4;
+                for (let i = 0; i <= 5; i++) setFunc(8, i, (fmt >>> i) & 1);
+                setFunc(8, 7, (fmt >>> 6) & 1);
+                setFunc(8, 8, (fmt >>> 7) & 1);
+                setFunc(7, 8, (fmt >>> 8) & 1);
+                for (let i = 9; i <= 14; i++) setFunc(14 - i, 8, (fmt >>> i) & 1);
+
+                for (let i = 0; i <= 7; i++) setFunc(size - 1 - i, 8, (fmt >>> i) & 1);
+                for (let i = 8; i <= 14; i++) setFunc(8, size - 15 + i, (fmt >>> i) & 1);
+
+                // Version info if ver >= 7
+                if (ver >= 7) {
+                    let rem = ver;
+                    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+                    const verBits = (ver << 12) | rem;
+                    for (let i = 0; i < 18; i++) {
+                        const bit = (verBits >>> i) & 1;
+                        const a = Math.floor(i / 3), b = i % 3;
+                        setFunc(size - 11 + b, a, bit);
+                        setFunc(a, size - 11 + b, bit);
+                    }
+                }
+
+                return modules;
+            }
+
+            function renderToCanvas(canvas, text) {
+                const matrix = encodeText(text);
+                const count = matrix.length;
+                const ctx = canvas.getContext('2d');
+                const size = canvas.width;
+                const quietZone = 2;
+                const cell = size / (count + quietZone * 2);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, size, size);
+                ctx.fillStyle = "#000000";
+
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (matrix[r][c]) {
+                            const x = Math.floor((c + quietZone) * cell);
+                            const y = Math.floor((r + quietZone) * cell);
+                            const w = Math.ceil((c + 1 + quietZone) * cell) - x;
+                            const h = Math.ceil((r + 1 + quietZone) * cell) - y;
+                            ctx.fillRect(x, y, w, h);
+                        }
+                    }
+                }
+            }
+
+            return { renderToCanvas };
+        })();
+
+        // =====================================================================
+        // APPLICATION STATE & CONSTANTS
+        // =====================================================================
+        const DEFAULT_RECORD = [
+            { k: "Nama", v: "RAMESHRAJAN RAMESHRAJAN RAJENDRAN" },
+            { k: "No ePass", v: "EP10031491414093433" },
+            { k: "Jantina", v: "MALE" },
+            { k: "Tarikh Lahir", v: "26.11.1986" },
+            { k: "No Pasport", v: "P1134316" },
+            { k: "Warganegara", v: "LKA" },
+            { k: "Jenis Pas", v: "PLKS" }
+        ];
+
+        const STORAGE_PIN_KEY = "epass_owner_pin_v2";
+        const STORAGE_HISTORY_KEY = "epass_owner_history_v2";
+        const DEFAULT_PIN = "1814";
+
+        let currentDisplayedRecords = [];
+        let latestGeneratedUrl = "";
+        let latestGeneratedPassNo = "ePass_QR";
+        let activeModalRecord = null;
+        let pendingDeleteId = null;
+
+        // =====================================================================
+        // UTF-8 SAFE BASE64URL ENCODING & DECODING
+        // =====================================================================
+        function encodePayload(records) {
+            const compact = records.map(item => [item.k, item.v]);
+            const jsonStr = JSON.stringify(compact);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            let binary = "";
+            for (let i = 0; i < utf8Bytes.length; i++) {
+                binary += String.fromCharCode(utf8Bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodePayload(encodedStr) {
+            try {
+                let b64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const binary = atob(b64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                const jsonStr = new TextDecoder().decode(bytes);
+                const parsed = JSON.parse(jsonStr);
+                if (Array.isArray(parsed)) {
+                    return parsed.map(pair => ({ k: pair[0] || "", v: pair[1] || "" }));
+                }
+            } catch (e) {
+                console.error("Failed to decode pass data", e);
+            }
+            return null;
+        }
+
+        // =====================================================================
+        // INITIALIZATION
+        // =====================================================================
+        function initApp() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hashStr = window.location.hash || "";
+            let encodedData = urlParams.get('d');
+
+            if (!encodedData && hashStr.startsWith('#d=')) {
+                encodedData = hashStr.slice(3);
+            }
+
+            let activeRecords = DEFAULT_RECORD;
+            if (encodedData) {
+                const decoded = decodePayload(encodedData);
+                if (decoded && decoded.length > 0) {
+                    activeRecords = decoded;
+                }
+            }
+
+            renderPublicView(activeRecords);
+            setupSecretAdminTrigger();
+
+            // Set default base URL in Settings
+            const cleanBase = window.location.origin && window.location.origin !== "null"
+                ? (window.location.origin + window.location.pathname)
+                : "https://example.com/";
+            document.getElementById('baseUrlInput').value = cleanBase;
+
+            // Pre-populate Admin form fields & history
+            const fieldsBox = document.getElementById('adminFieldsContainer');
+            fieldsBox.innerHTML = "";
+            activeRecords.forEach(item => addAdminFieldRow(item.k, item.v));
+            updateSavedBadgeCount();
+
+            if (urlParams.get('admin') === '1') {
+                openPinModal();
+            }
+        }
+
+        // =====================================================================
+        // PUBLIC VERIFICATION VIEW RENDERING
+        // =====================================================================
+        function renderPublicView(records) {
+            currentDisplayedRecords = records;
+            const listEl = document.getElementById('publicDetailsList');
+            const serialBadge = document.getElementById('passSerialBadge');
+
+            const ePassEntry = records.find(r => r.k.toLowerCase().includes('epass') || r.k.toLowerCase().includes('no '));
+            serialBadge.textContent = ePassEntry && ePassEntry.v ? ePassEntry.v : "VERIFIED RECORD";
+
+            listEl.innerHTML = records.map(item => {
+                if (!item.k && !item.v) return "";
+                const label = item.k ? `${escapeHtml(item.k)}: ` : "";
+                const val = escapeHtml(item.v);
+                return `<div class="detail-row">${label}${val}</div>`;
+            }).join('');
+        }
+
+        function copyPublicDetails() {
+            if (!currentDisplayedRecords.length) return;
+            const textToCopy = currentDisplayedRecords
+                .filter(r => r.k || r.v)
+                .map(r => (r.k ? `${r.k}: ${r.v}` : r.v))
+                .join('\n');
+
+            copyTextToClipboard(textToCopy, () => {
+                const btnText = document.getElementById('publicCopyText');
+                btnText.textContent = "Copied!";
+                showToast("Details copied to clipboard");
+                setTimeout(() => { btnText.textContent = "Copy"; }, 1800);
+            });
+        }
+
+        // =====================================================================
+        // SECRET 10-TAP TRIGGER & OWNER PIN AUTHENTICATION
+        // =====================================================================
+        function setupSecretAdminTrigger() {
+            const heading = document.getElementById('recognitionHeading');
+            let tapCount = 0;
+            let tapTimer = null;
+
+            heading.addEventListener('click', () => {
+                tapCount++;
+                clearTimeout(tapTimer);
+                if (tapCount >= 10) {
+                    tapCount = 0;
+                    openPinModal();
+                } else {
+                    tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+                }
+            });
+        }
+
+        function getOwnerPin() {
+            return safeGetItem(STORAGE_PIN_KEY) || DEFAULT_PIN;
+        }
+
+        function openPinModal() {
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+            document.getElementById('pinInput').value = "";
+            document.getElementById('pinModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('pinInput').focus(), 80);
+        }
+
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+        }
+
+        function verifyOwnerPin(e) {
+            e.preventDefault();
+            const entered = document.getElementById('pinInput').value.trim();
+            if (entered === getOwnerPin()) {
+                closePinModal();
+                document.getElementById('publicView').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                renderHistoryList();
+            } else {
+                document.getElementById('pinErrorMsg').classList.remove('hidden');
+                document.getElementById('pinInput').value = "";
+            }
+        }
+
+        function lockAndExitAdmin() {
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('publicView').classList.remove('hidden');
+        }
+
+        function updateOwnerPin() {
+            const newPin = document.getElementById('newPinInput').value.trim();
+            if (newPin.length < 4) {
+                showToast("PIN අංකය අවම ඉලක්කම් 4ක් විය යුතුය");
+                return;
+            }
+            safeSetItem(STORAGE_PIN_KEY, newPin);
+            document.getElementById('newPinInput').value = "";
+            showToast("Owner PIN සාර්ථකව වෙනස් විය!");
+        }
+
+        // =====================================================================
+        // ADMIN TABS NAVIGATION
+        // =====================================================================
+        function switchAdminTab(tabName) {
+            ['create', 'saved', 'settings'].forEach(t => {
+                const cap = t.charAt(0).toUpperCase() + t.slice(1);
+                const panel = document.getElementById('adminTab' + cap);
+                const btn = document.getElementById('tabBtn' + cap);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.classList.add('active');
+                } else {
+                    panel.classList.add('hidden');
+                    btn.classList.remove('active');
+                }
+            });
+            if (tabName === 'saved') renderHistoryList();
+        }
+
+        // =====================================================================
+        // ADMIN QR GENERATOR LOGIC
+        // =====================================================================
+        function addAdminFieldRow(label = "", value = "") {
+            const container = document.getElementById('adminFieldsContainer');
+            const row = document.createElement('div');
+            row.className = "field-row";
+            row.innerHTML = `
+                <input type="text" class="field-key admin-field-k" placeholder="Field (උදා: Nama)" value="${escapeHtml(label)}">
+                <input type="text" class="field-val admin-field-v" placeholder="Value (විස්තරය)" value="${escapeHtml(value)}">
+                <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()" title="Delete">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function resetFormToBlank() {
+            const container = document.getElementById('adminFieldsContainer');
+            container.innerHTML = "";
+            ["Nama", "No ePass", "Jantina", "Tarikh Lahir", "No Pasport", "Warganegara", "Jenis Pas"].forEach(k => {
+                addAdminFieldRow(k, "");
+            });
+            document.getElementById('adminQrOutputCard').classList.add('hidden');
+            showToast("අලුත් විස්තර ඇතුළත් කිරීමට සූදානම්");
+        }
+
+        function buildVerificationUrl(records) {
+            let baseUrl = document.getElementById('baseUrlInput').value.trim();
+            if (!baseUrl) {
+                baseUrl = (window.location.origin && window.location.origin !== "null")
+                    ? (window.location.origin + window.location.pathname)
+                    : "https://example.com/";
+            }
+            const encoded = encodePayload(records);
+            const sep = baseUrl.includes('?') ? '&' : '?';
+            return `${baseUrl}${sep}d=${encoded}`;
+        }
+
+        function createPassQR() {
+            const keys = document.querySelectorAll('.admin-field-k');
+            const vals = document.querySelectorAll('.admin-field-v');
+            const records = [];
+
+            for (let i = 0; i < keys.length; i++) {
+                const k = keys[i].value.trim();
+                const v = vals[i].value.trim();
+                if (k || v) records.push({ k, v });
+            }
+
+            if (records.length === 0) {
+                showToast("කරුණාකර තොරතුරු ඇතුළත් කරන්න");
+                return;
+            }
+
+            latestGeneratedUrl = buildVerificationUrl(records);
+            const idRec = records.find(r => r.k.toLowerCase().includes('epass') || r.k.toLowerCase().includes('pasport')) || records[0];
+            latestGeneratedPassNo = (idRec && idRec.v ? idRec.v : "ePass").replace(/[^a-zA-Z0-9_-]/g, '_');
+
+            const canvas = document.getElementById('adminQrCanvas');
+            PureQR.renderToCanvas(canvas, latestGeneratedUrl);
+
+            document.getElementById('generatedLinkText').textContent = latestGeneratedUrl;
+            document.getElementById('adminQrOutputCard').classList.remove('hidden');
+
+            saveToHistory(records, latestGeneratedUrl);
+            showToast("සේව් විය! QR කේතය නිර්මාණය විය ✓");
+        }
+
+        function exportCanvasAsPng(canvasId, fileNamePrefix) {
+            const srcCanvas = document.getElementById(canvasId);
+            if (!srcCanvas) return;
+
+            const exportCanvas = document.createElement('canvas');
+            const margin = 20;
+            exportCanvas.width = srcCanvas.width + margin * 2;
+            exportCanvas.height = srcCanvas.height + margin * 2;
+            const ctx = exportCanvas.getContext('2d');
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            ctx.drawImage(srcCanvas, margin, margin);
+
+            const link = document.createElement('a');
+            link.download = `${fileNamePrefix}_QR.png`;
+            link.href = exportCanvas.toDataURL("image/png");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("QR PNG Download වෙමින් පවතී...");
+        }
+
+        function downloadPassQR() {
+            exportCanvasAsPng('adminQrCanvas', latestGeneratedPassNo);
+        }
+
+        function copyGeneratedLink() {
+            if (!latestGeneratedUrl) return;
+            copyTextToClipboard(latestGeneratedUrl, () => showToast("Verification Link Copied!"));
+        }
+
+        function previewPublicPage() {
+            const keys = document.querySelectorAll('.admin-field-k');
+            const vals = document.querySelectorAll('.admin-field-v');
+            const records = [];
+            for (let i = 0; i < keys.length; i++) {
+                const k = keys[i].value.trim();
+                const v = vals[i].value.trim();
+                if (k || v) records.push({ k, v });
+            }
+            if (records.length > 0) renderPublicView(records);
+            lockAndExitAdmin();
+        }
+
+        // =====================================================================
+        // SAVED QR RECORDS MANAGEMENT
+        // =====================================================================
+        function getSavedRecords() {
+            try {
+                return JSON.parse(safeGetItem(STORAGE_HISTORY_KEY) || "[]");
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setSavedRecords(list) {
+            safeSetItem(STORAGE_HISTORY_KEY, JSON.stringify(list));
+            updateSavedBadgeCount();
+        }
+
+        function updateSavedBadgeCount() {
+            const badge = document.getElementById('savedCountBadge');
+            if (badge) badge.textContent = getSavedRecords().length;
+        }
+
+        function saveToHistory(records, url) {
+            const history = getSavedRecords();
+            const nameRec = records.find(r => r.k.toLowerCase().includes('nama')) || records[0];
+            const passRec = records.find(r => r.k.toLowerCase().includes('epass')) || records[1] || { v: "" };
+            const passportRec = records.find(r => r.k.toLowerCase().includes('pasport')) || { v: "" };
+
+            const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const newEntry = {
+                id: Date.now(),
+                title: nameRec ? nameRec.v : "Pass Record",
+                subtitle: passRec ? passRec.v : "",
+                passport: passportRec ? passportRec.v : "",
+                date: dateStr,
+                records: records,
+                url: url
+            };
+
+            const existingIdx = passRec && passRec.v
+                ? history.findIndex(h => h.subtitle && h.subtitle.toLowerCase() === passRec.v.toLowerCase())
+                : -1;
+
+            if (existingIdx !== -1) {
+                history[existingIdx] = newEntry;
+            } else {
+                history.unshift(newEntry);
+            }
+
+            setSavedRecords(history);
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const history = getSavedRecords();
+            updateSavedBadgeCount();
+
+            const list = document.getElementById('historyList');
+            const emptyState = document.getElementById('emptyHistoryState');
+            const q = (document.getElementById('historySearchInput').value || "").trim().toLowerCase();
+
+            const filtered = history.filter(item => {
+                if (!q) return true;
+                return (item.title && item.title.toLowerCase().includes(q)) ||
+                       (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
+                       (item.passport && item.passport.toLowerCase().includes(q));
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = "";
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            list.innerHTML = filtered.map(item => `
+                <div class="saved-card">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px;">
+                        <div style="min-width:0;">
+                            <div style="font-size:13px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+                            <div style="font-size:11px; font-family:monospace; color:#475569; margin-top:2px;">
+                                ${escapeHtml(item.subtitle || '')} ${item.passport ? '• ' + escapeHtml(item.passport) : ''}
+                            </div>
+                        </div>
+                        <span style="font-size:10px; color:#64748b; background:#ffffff; padding:2px 8px; border-radius:6px; border:1px solid #e2e8f0; white-space:nowrap;">
+                            ${escapeHtml(item.date || '')}
+                        </span>
+                    </div>
+                    <div class="grid-3">
+                        <button type="button" class="btn btn-primary" onclick="openSavedQrModal(${item.id})">View / QR</button>
+                        <button type="button" class="btn btn-outline" onclick="loadHistoryItem(${item.id})">Edit / Load</button>
+                        <button type="button" class="btn btn-danger-outline" onclick="deleteHistoryItem(${item.id}, this)">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openSavedQrModal(id) {
+            const item = getSavedRecords().find(r => r.id === id);
+            if (!item) return;
+
+            activeModalRecord = item;
+            const freshUrl = buildVerificationUrl(item.records);
+
+            document.getElementById('modalPersonName').textContent = item.title;
+            document.getElementById('modalPassNo').textContent = item.subtitle || item.passport || "Verified ePass";
+
+            const canvas = document.getElementById('modalQrCanvas');
+            PureQR.renderToCanvas(canvas, freshUrl);
+
+            document.getElementById('savedQrModal').classList.remove('hidden');
+        }
+
+        function closeSavedQrModal() {
+            document.getElementById('savedQrModal').classList.add('hidden');
+            activeModalRecord = null;
+        }
+
+        function downloadModalQR() {
+            if (!activeModalRecord) return;
+            const prefix = (activeModalRecord.subtitle || activeModalRecord.title || "ePass").replace(/[^a-zA-Z0-9_-]/g, '_');
+            exportCanvasAsPng('modalQrCanvas', prefix);
+        }
+
+        function previewModalRecord() {
+            if (!activeModalRecord) return;
+            renderPublicView(activeModalRecord.records);
+            closeSavedQrModal();
+            lockAndExitAdmin();
+        }
+
+        function loadHistoryItem(id) {
+            const item = getSavedRecords().find(r => r.id === id);
+            if (!item) return;
+
+            const container = document.getElementById('adminFieldsContainer');
+            container.innerHTML = "";
+            item.records.forEach(r => addAdminFieldRow(r.k, r.v));
+            switchAdminTab('create');
+            createPassQR();
+        }
+
+        function deleteHistoryItem(id, btnEl) {
+            if (pendingDeleteId !== id) {
+                pendingDeleteId = id;
+                btnEl.textContent = "Confirm?";
+                btnEl.className = "btn btn-danger-solid";
+                setTimeout(() => {
+                    if (pendingDeleteId === id) {
+                        pendingDeleteId = null;
+                        renderHistoryList();
+                    }
+                }, 2500);
+                return;
+            }
+            pendingDeleteId = null;
+            setSavedRecords(getSavedRecords().filter(r => r.id !== id));
+            renderHistoryList();
+            showToast("Record deleted");
+        }
+
+        function exportBackupJSON() {
+            const data = getSavedRecords();
+            if (!data.length) {
+                showToast("Export කිරීමට දත්ත නොමැත");
+                return;
+            }
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ePass_QR_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Backup Download විය!");
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error("Invalid");
+                    const map = new Map();
+                    getSavedRecords().forEach(item => map.set(item.id, item));
+                    imported.forEach(item => {
+                        if (item && Array.isArray(item.records)) {
+                            map.set(item.id || Date.now() + Math.random(), item);
+                        }
+                    });
+                    setSavedRecords(Array.from(map.values()));
+                    renderHistoryList();
+                    showToast("Backup දත්ත ඇතුළත් විය!");
+                } catch (err) {
+                    showToast("වැරදි Backup ගොනුවකි!");
+                }
+                event.target.value = "";
+            };
+            reader.readAsText(file);
+        }
+
+        // =====================================================================
+        // UTILITIES
+        // =====================================================================
+        function copyTextToClipboard(text, callback) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                if (callback) callback();
+            } catch (e) {
+                showToast("Copy failed");
+            }
+            document.body.removeChild(ta);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastBox');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+        }
+
+        // Boot immediately
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
